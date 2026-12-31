@@ -1,0 +1,98 @@
+# hilek
+
+hilek checks DNS records for dangling recap problems and prints a short, stable report you can diff in CI.
+
+hilek - dangling recap for DNS records, in TypeScript
+
+
+## Links
+
+- [Releases](https://github.com/tahuq/riris/releases) and [wiki](https://github.com/tahuq/riris/wiki)
+
+## Motivation
+
+The short version: wildcard records do not match names that exist with other types. Also, TXT records longer than 255 bytes are split into several strings.
+
+## Running it
+
+```sh
+npx hilek sample.dns
+```
+
+From code:
+
+```ts
+import { run } from "./index";
+
+process.exitCode = run(["--write", "sample.dns"]);
+```
+
+Exit codes: 0 clean, 1 findings, 2 unreadable input.
+
+## What it catches
+
+- TTLs are cached by resolvers, so lowering one takes effect only after the old TTL.
+- A CNAME cannot coexist with other records at the same name.
+- Trailing dots make a name absolute; without one it may be completed with a search domain.
+- SPF allows at most 10 DNS lookups during evaluation.
+
+## Getting it
+
+```sh
+npm install github:tahuq/riris
+```
+
+Single file, standard library only. Works on Node 20 or newer.
+
+## Flags
+
+| Option | Effect |
+|---|---|
+| `-` | read from stdin |
+| `--silent` | suppress output; rely on the exit code |
+| `--format ndjson` | one JSON object per finding |
+| `--write` | save a repaired copy as <input>.fixed |
+| `--fail-fast` | stop at the first finding |
+
+## Known gaps
+
+Malformed records are flagged, not repaired.
+
+## Helping out
+
+Bug reports with a tiny reproducing record get fixed first.
+
+## Notes on DNS records
+
+Wildcard records do not match names that exist with other types. TXT records longer than 255 bytes are split into several strings. TTLs are cached by resolvers, so lowering one takes effect only after the old TTL. A CNAME cannot coexist with other records at the same name. Trailing dots make a name absolute; without one it may be completed with a search domain. SPF allows at most 10 DNS lookups during evaluation.
+
+## Sample output
+
+```
+hilek [pass] record #1: wildcard records do not match names that exist with other ty
+hilek [note] record #2: TXT records longer than 255 bytes are split into several str
+hilek [repair] record #3: TTLs are cached by resolvers, so lowering one takes effect o
+hilek [pass] record #4: a CNAME cannot coexist with other records at the same name
+hilek [pass] record #5: trailing dots make a name absolute; without one it may be co
+hilek [pass] record #6: SPF allows at most 10 DNS lookups during evaluation
+```
+
+## Tests
+
+Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
+
+## Choices made
+
+Flags only, no config file. Strict by default, with flags to loosen. Findings go to stdout, diagnostics to stderr.
+
+## History
+
+- v0.1.0: initial tagged release.
+
+## Scope
+
+hilek only handles dangling recap for DNS records. Anything outside that, such as converting formats or fixing unrelated problems, is left to other tools so the output stays small and predictable.
+
+## Status
+
+The project is young but used daily. Each release is listed on the releases page with notes, and the changelog file mirrors those notes.
